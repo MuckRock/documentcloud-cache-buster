@@ -12,10 +12,17 @@ By default, documents are invalidated, not purged. This means Cloudflare will ma
 
 Purging clears a document from the cache immediately, so the next request will hit our backend.
 
+### Cloudflare credentials
+
+The add-on needs a Cloudflare API token with the Cache Purge permission, and the zone ID. Set them as `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ZONE_ID`: repository secrets in GitHub Actions, environment variables locally.
+
 ### Running locally
+
+Local runs clear the real cache. DocumentCloud credentials aren't needed, because private documents aren't cached.
 
 ```bash
 uv sync
+export CLOUDFLARE_API_TOKEN=<token> CLOUDFLARE_ZONE_ID=<zone ID>
 uv run python main.py --query "+project:218378"
 uv run python main.py --query "+project:218378" --data '{"purge": true}'
 ```

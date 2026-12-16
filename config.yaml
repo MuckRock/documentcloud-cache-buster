@@ -23,7 +23,7 @@ documents:
 # Properties are the fields for your form
 properties:
   # the key is the name of the variable that will be returned to your code
-  name:
+  purge:
     # the title is what will be shown as the form label
     title: Purge
     # a boolean is a checkbox

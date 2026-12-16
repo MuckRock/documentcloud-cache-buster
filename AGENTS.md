@@ -2,9 +2,7 @@
 
 ## Project state
 
-This add-on will invalidate or purge the Cloudflare cache for a set of documents, as described in `README.md`. It clears by cache tag, `doc-{id}`, which covers every form of a document's URL. Invalidating is the default because it avoids a flood of uncached traffic to the DocumentCloud API; keep purging opt-in (`{"purge": true}`).
-
-None of that is built yet: `main.py` and `config.yaml` are still the Hello World template. **Don't run the template against real documents.** It adds a "Hello" annotation to every matching document and sends an email. Add-On docs: https://github.com/MuckRock/documentcloud-hello-world-addon/wiki/
+This add-on invalidates or purges the Cloudflare cache for a set of documents, as described in `README.md`. `main.py` sends cache tags, `doc-{id}`, to Cloudflare's `invalidate_cache` or `purge_cache` endpoint in batches of 100. Invalidating is the default because it avoids a flood of uncached traffic to the DocumentCloud API; keep purging opt-in (`{"purge": true}`). Add-On docs: https://github.com/MuckRock/documentcloud-hello-world-addon/wiki/
 
 ## How a DocumentCloud Add-On works
 
@@ -17,7 +15,7 @@ None of that is built yet: `main.py` and `config.yaml` are still the Hello World
 - **Execution happens in GitHub Actions**, not on a server:
   - `.github/workflows/run-addon.yml` — triggered by `repository_dispatch` when a user runs the add-on in DocumentCloud; delegates to `MuckRock/documentcloud-addon-workflows` (v2), which installs `requirements.txt` and runs `main.py` with a 15-minute default timeout.
   - `.github/workflows/update-config.yml` — on push to `main` touching `config.yaml`, syncs the form definition to DocumentCloud. So changes to `config.yaml` on `main` go live immediately.
-- **Secrets:** the shared workflow exposes only `dc_username`, `dc_password`, `token` and `key` to `main.py`, as `DC_USERNAME`, `DC_PASSWORD`, `TOKEN` and `KEY`. `run-addon.yml` passes none yet, so Cloudflare credentials need a `secrets:` block there that maps them onto these names.
+- **Secrets:** the shared workflow exposes only `dc_username`, `dc_password`, `token` and `key` to `main.py`, as `DC_USERNAME`, `DC_PASSWORD`, `TOKEN` and `KEY`. Cloudflare credentials are named `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ZONE_ID` everywhere, but `run-addon.yml` has to pass them as `token` and `key`, so `main.py` falls back to `TOKEN` and `KEY`.
 
 ## Development
 
@@ -31,7 +29,7 @@ uv export --no-dev --format requirements-txt --no-hashes --no-header --no-annota
 
 `--no-dev` keeps `ruff` out of production installs.
 
-There is no test suite. `ruff` is installed as a dev dependency with its default settings (`uv run ruff check`). Add-ons run locally against real DocumentCloud data; credentials come from `DC_USERNAME`/`DC_PASSWORD` (or `--username`/`--password`):
+There is no test suite. `ruff` is installed as a dev dependency with its default settings (`uv run ruff check`). Local runs clear the real Cloudflare cache; they need `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ZONE_ID`. DocumentCloud credentials aren't needed, because private documents aren't cached:
 
 ```bash
 uv run python main.py --documents <doc_id> [<doc_id> ...] --data '{"purge": true}'

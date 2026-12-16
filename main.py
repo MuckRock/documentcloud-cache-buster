@@ -1,41 +1,109 @@
-"""
-This is a hello world add-on for DocumentCloud.
+"""Invalidate or purge the Cloudflare cache for a set of DocumentCloud documents."""
 
-It demonstrates how to write a add-on which can be activated from the
-DocumentCloud add-on system and run using Github Actions.  It receives data
-from DocumentCloud via the request dispatch and writes data back to
-DocumentCloud using the standard API
-"""
+import itertools
+import os
+import sys
 
+import requests
 from documentcloud.addon import AddOn
+from documentcloud.constants import PER_PAGE_MAX
+from requests.adapters import HTTPAdapter
+from urllib3.util import Retry
+
+USER_AGENT = "DocumentCloud Cache Buster (MuckRock DocumentCloud Add-On)"
+CLOUDFLARE_API = "https://api.cloudflare.com/client/v4"
+TIMEOUT = 30
+
+# Cloudflare rejects requests with more tags than this.
+MAX_TAGS = 100
 
 
-class HelloWorld(AddOn):
-    """An example Add-On for DocumentCloud."""
-
+class CacheBuster(AddOn):
     def main(self):
-        """The main add-on functionality goes here."""
-        # Add a custom user agent here to positively identify yourself
-        self.client.session.headers.update({"User-Agent": "Hello World Add-On"})
+        self.client.session.headers["User-Agent"] = USER_AGENT
+        purge = self.data.get("purge", False)
 
-        # fetch your add-on specific data
-        name = self.data.get("name", "world")
+        # The shared workflow can only pass secrets through as TOKEN and KEY.
+        token = os.environ.get("CLOUDFLARE_API_TOKEN") or os.environ.get("TOKEN")
+        zone_id = os.environ.get("CLOUDFLARE_ZONE_ID") or os.environ.get("KEY")
+        if not token or not zone_id:
+            self.fail("Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ZONE_ID.")
 
-        self.set_message("Hello World start!")
+        cloudflare = cloudflare_session(token)
+        verb = "Purged" if purge else "Invalidated"
+        count = 0
+        for ids in itertools.batched(self.document_ids(), MAX_TAGS):
+            try:
+                clear_cache(cloudflare, zone_id, ids, purge)
+            except (CloudflareError, requests.RequestException) as exc:
+                self.fail(f"Stopped after {count} documents. {exc}")
+            count += len(ids)
+            self.set_message(f"{verb} {count} documents…")
 
-        # add a hello note to the first page of each selected document
-        for document in self.get_documents():
-            # get_documents will iterate through all documents efficiently,
-            # either selected or by query, dependeing on which is passed in
-            document.annotations.create(f"Hello {name}!", 0)
+        self.set_message(f"{verb} the cache for {count} documents.")
 
-        with open("hello.txt", "w+") as file_:
-            file_.write("Hello world!")
-            self.upload_file(file_)
+    def document_ids(self):
+        """IDs of the selected documents, or of every search result.
 
-        self.set_message("Hello World end!")
-        self.send_mail("Hello World!", "We finished!")
+        Selected IDs are not looked up, so documents that are deleted or
+        hidden from the user are still cleared.
+        """
+        if self.documents:
+            yield from self.documents
+        elif self.query:
+            for doc in self.client.documents.search(self.query, per_page=PER_PAGE_MAX):
+                yield doc.id
+
+    def fail(self, message):
+        """Report `message` to the user and exit, marking the run as failed."""
+        self.set_message(message)
+        sys.exit(1)
+
+
+class CloudflareError(Exception):
+    """Cloudflare refused a request."""
+
+
+def cloudflare_session(token):
+    """A session that authenticates with Cloudflare and waits out its rate limit."""
+    session = requests.Session()
+    session.headers.update(
+        {"Authorization": f"Bearer {token}", "User-Agent": USER_AGENT}
+    )
+    retry = Retry(
+        total=5,
+        backoff_factor=1,
+        status_forcelist=[429, 502, 503, 504],
+        # urllib3 does not retry POST by default.
+        allowed_methods=["POST"],
+        raise_on_status=False,
+    )
+    session.mount("https://", HTTPAdapter(max_retries=retry))
+    return session
+
+
+def clear_cache(session, zone_id, ids, purge):
+    """Invalidate, or purge, everything cached for up to `MAX_TAGS` documents.
+
+    Raises `CloudflareError` if Cloudflare refuses. Success means the request
+    was accepted, not that anything was cached.
+    """
+    action = "purge_cache" if purge else "invalidate_cache"
+    response = session.post(
+        f"{CLOUDFLARE_API}/zones/{zone_id}/{action}",
+        json={"tags": [f"doc-{id_}" for id_ in ids]},
+        timeout=TIMEOUT,
+    )
+    try:
+        body = response.json()
+    except requests.JSONDecodeError:
+        body = {}
+    if not response.ok or not body.get("success"):
+        errors = "; ".join(e.get("message", "") for e in body.get("errors") or [])
+        raise CloudflareError(
+            f"Cloudflare returned {response.status_code}: {errors or response.reason}"
+        )
 
 
 if __name__ == "__main__":
-    HelloWorld().main()
+    CacheBuster().main()
