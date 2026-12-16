@@ -1,16 +1,25 @@
+# DocumentCloud Cache Buster
 
-# DocumentCloud Add-On
+This add-on purges or invalidates that Cloudflare cache for a set of documents. It can run on a set of document IDs or a search query.
+
+It will purge or invalidate using cache tags -- `doc-{id}` -- that will clear all forms of a document's URL, including the main viewer, embed viewer, document modes, static assets and PDF file.
+
+## Usage
+
+Run it on selected documents or a search, e.g. `+project:218378` for a whole project.
+
+By default, documents are invalidated, not purged. This means Cloudflare will make them as stale and re-cache them on the next request. This prevents a flood of uncached traffic to our API.
+
+Purging clears a document from the cache immediately, so the next request will hit our backend.
+
+### Running locally
+
+```bash
+uv sync
+uv run python main.py --query "+project:218378"
+uv run python main.py --query "+project:218378" --data '{"purge": true}'
+```
+
+## DocumentCloud Add-On
 
 [Please see the Add-On documentation](https://github.com/MuckRock/documentcloud-hello-world-addon/wiki/)
-
-# DocumentCloud Hello World Add-On
-
-This repository contains an example Add-On for DocumentCloud.  It is designed
-to be copied and modified to allow one to easily write Add-Ons to bring custom
-functionality to DocumentCloud.  Please use the green "Use this Template"
-button to create a new repository instead of forking.  This will be easier as
-the new Add-On will diverge significantly from this code base.
-
-After copying the template, remember to update this README file to describe
-your new Add-On!  It is a good idea to leave the link to the Add-On
-documentation at the top of the file though.
