@@ -1,7 +1,11 @@
-
 name: Run Add-On
-on: repository_dispatch
+on:
+  repository_dispatch:
 
 jobs:
   Run-Add-On:
     uses: MuckRock/documentcloud-addon-workflows/.github/workflows/run-addon.yml@v2
+    secrets:
+      # The shared workflow only accepts these names; main.py falls back to them as TOKEN and KEY.
+      token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      key: ${{ secrets.CLOUDFLARE_ZONE_ID }}

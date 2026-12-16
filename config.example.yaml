@@ -49,7 +49,7 @@ properties:
   age:
     title: Age
     # a number is an integer or floating point number
-    # an integer is only integers 
+    # an integer is only integers
     # these will use a number input type
     type: integer
   vip:
@@ -91,4 +91,3 @@ eventOptions:
     - weekly
     # or run the Add-On for every new file uploaded
     - upload
-

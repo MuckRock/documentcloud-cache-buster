@@ -1,0 +1,17 @@
+[project]
+name = "documentcloud-cache-buster"
+version = "0.1.0"
+description = "DocumentCloud Add-On: Cache Buster"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "python-documentcloud==4.8.1",
+    "python-squarelet==0.6.0",
+    "requests",
+]
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = ["ruff>=0.17.6"]

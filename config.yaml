@@ -1,11 +1,16 @@
 # The title is the title of your Add-On
-title: Hello World
+title: Cache Buster
 # The description will be shown above the form when activating the Add-On
-description: This is an updated simple test add-on
+description: Purge or invalidate the Cloudflare cache for a set of documents.
+
 # Optional instructions field to describe how to use the Add-On
-instructions: This is a sample instruction.
-# If your Add-On sends data to a third party service, link to privacy and training policies in this section. 
-disclosures: This Add-On does not use any third party services. 
+instructions: |
+  By default, documents are invalidated, not purged. This means Cloudflare will make them as stale and re-cache them on the next request. This prevents a flood of uncached traffic to our API.
+
+  Purging clears a document from the cache immediately, so the next request will hit our backend.
+
+# If your Add-On sends data to a third party service, link to privacy and training policies in this section.
+disclosures: This Add-On sends the IDs of selected documents to Cloudflare, our cache provider.
 # Top level type should always be object
 type: object
 # How does this add-on accept documents
@@ -18,14 +23,14 @@ documents:
 # Properties are the fields for your form
 properties:
   # the key is the name of the variable that will be returned to your code
-  name:
+  purge:
     # the title is what will be shown as the form label
-    title: Name
-    # a string is text
-    type: string
-# Categories are what type of Add-On this is. Used to sort the Add-On in the Add-On menu. 
-categories: 
-  - file
-# Acceptable categories are premium, ai, export, bulk, file,  monitor, statistical, and extraction. 
+    title: Purge
+    # a boolean is a checkbox
+    type: boolean
+# Categories are what type of Add-On this is. Used to sort the Add-On in the Add-On menu.
+categories:
+  - bulk
+# Acceptable categories are premium, ai, export, bulk, file,  monitor, statistical, and extraction.
 # You can read more about DocumentCloud Add-On categories here: https://www.documentcloud.org/help/add-ons#types-of-add-ons
 version: 2
