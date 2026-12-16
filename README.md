@@ -1,6 +1,6 @@
 # DocumentCloud Cache Buster
 
-This add-on purges or invalidates that Cloudflare cache for a set of documents. It can run on a set of document IDs or a search query.
+This add-on purges or invalidates the Cloudflare cache for a set of documents. It can run on a set of document IDs or a search query.
 
 It will purge or invalidate using cache tags -- `doc-{id}` -- that will clear all forms of a document's URL, including the main viewer, embed viewer, document modes, static assets and PDF file.
 
