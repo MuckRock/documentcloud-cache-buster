@@ -2,7 +2,7 @@
 
 ## Project state
 
-This add-on invalidates or purges the Cloudflare cache for a set of documents, as described in `README.md`. `main.py` sends cache tags, `doc-{id}`, to Cloudflare's `invalidate_cache` or `purge_cache` endpoint in batches of 100. Invalidating is the default because it avoids a flood of uncached traffic to the DocumentCloud API; keep purging opt-in (`{"purge": true}`). Add-On docs: https://github.com/MuckRock/documentcloud-hello-world-addon/wiki/
+This add-on invalidates or purges the Cloudflare cache for a set of documents, as described in `README.md`. `main.py` calls Cloudflare's `invalidate_cache` or `purge_cache` endpoint twice per batch of 100 documents: once with cache tags (`doc-{id}`), and once with URL prefixes (`s3.documentcloud.org/documents/{id}/`), because the PDF and other static assets aren't tagged. Invalidating is the default because it avoids a flood of uncached traffic to the DocumentCloud API; keep purging opt-in (`{"purge": true}`). Add-On docs: https://github.com/MuckRock/documentcloud-hello-world-addon/wiki/
 
 ## How a DocumentCloud Add-On works
 

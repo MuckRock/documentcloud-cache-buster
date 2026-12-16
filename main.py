@@ -14,8 +14,10 @@ USER_AGENT = "DocumentCloud Cache Buster (MuckRock DocumentCloud Add-On)"
 CLOUDFLARE_API = "https://api.cloudflare.com/client/v4"
 TIMEOUT = 30
 
-# Cloudflare rejects requests with more tags than this.
-MAX_TAGS = 100
+ASSET_PREFIX = "s3.documentcloud.org/documents"
+
+# Cloudflare rejects requests with more tags or prefixes than this.
+MAX_ITEMS = 100
 
 
 class CacheBuster(AddOn):
@@ -32,7 +34,7 @@ class CacheBuster(AddOn):
         cloudflare = cloudflare_session(token)
         verb = "Purged" if purge else "Invalidated"
         count = 0
-        for ids in itertools.batched(self.document_ids(), MAX_TAGS):
+        for ids in itertools.batched(self.document_ids(), MAX_ITEMS):
             try:
                 clear_cache(cloudflare, zone_id, ids, purge)
             except (CloudflareError, requests.RequestException) as exc:
@@ -83,17 +85,21 @@ def cloudflare_session(token):
 
 
 def clear_cache(session, zone_id, ids, purge):
-    """Invalidate, or purge, everything cached for up to `MAX_TAGS` documents.
+    """Invalidate, or purge, everything cached for up to `MAX_ITEMS` documents.
 
     Raises `CloudflareError` if Cloudflare refuses. Success means the request
     was accepted, not that anything was cached.
     """
     action = "purge_cache" if purge else "invalidate_cache"
-    response = session.post(
-        f"{CLOUDFLARE_API}/zones/{zone_id}/{action}",
-        json={"tags": [f"doc-{id_}" for id_ in ids]},
-        timeout=TIMEOUT,
-    )
+    url = f"{CLOUDFLARE_API}/zones/{zone_id}/{action}"
+    send(session, url, {"tags": [f"doc-{id_}" for id_ in ids]})
+    # PDFs, page images and text are served without cache tags.
+    send(session, url, {"prefixes": [f"{ASSET_PREFIX}/{id_}/" for id_ in ids]})
+
+
+def send(session, url, selector):
+    """POST to Cloudflare, raising `CloudflareError` if it refuses."""
+    response = session.post(url, json=selector, timeout=TIMEOUT)
     try:
         body = response.json()
     except requests.JSONDecodeError:
